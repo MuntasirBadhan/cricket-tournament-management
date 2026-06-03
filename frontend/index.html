@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Cricket Tournament</title>
+
+    <link
+        rel="stylesheet"
+        href="css/style.css"
+    >
+    
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>
+            Cricket Tournament
+        </h1>
+
+        <form id="tournamentForm">
+
+            <input
+                type="text"
+                id="name"
+                placeholder="Tournament Name"
+                required
+            >
+
+            <input
+                type="text"
+                id="university"
+                placeholder="University Name"
+                required
+            >
+
+            <textarea
+                id="description"
+                placeholder="Description"
+            ></textarea>
+
+            <input
+                type="date"
+                id="start_date"
+                required
+            >
+
+            <button type="submit">
+                Create Tournament
+            </button>
+
+        </form>
+
+        <hr>
+
+        <h2>
+            Tournaments
+        </h2>
+
+        <div id="tournamentList">
+        </div>
+
+    </div>
+
+    <script src="js/tournament.js"></script>
+
+</body>
+
+</html>
