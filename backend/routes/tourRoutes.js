@@ -3,12 +3,12 @@ const express = require("express");
 const router = express.Router();
 
 const {
-    createTournament,
-    getTournaments
-} = require("../controllers/tournamentController");
+  createTournament,
+  getTournamentById,
+} = require("../controllers/tourController");
 
 router.post("/", createTournament);
 
-router.get("/", getTournaments);
+router.get("/:id", getTournamentById);
 
 module.exports = router;
