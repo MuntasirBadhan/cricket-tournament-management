@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Match Setup | Cricket Manager</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <style>
+      .setup-card {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 35px;
+        max-width: 500px;
+        margin: 60px auto;
+        box-shadow: var(--shadow-lg);
+        text-align: center;
+      }
+      .vs-header {
+        font-size: 2.2rem;
+        margin: 20px 0;
+        font-family: var(--font-title);
+        background: linear-gradient(
+          135deg,
+          #ffffff 60%,
+          var(--accent-info) 100%
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="setup-card">
+        <h2
+          style="
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+          "
+        >
+          Match Setup
+        </h2>
+
+        <div id="matchInfo">
+          <h3 class="vs-header">
+            Team 1
+            <span
+              style="
+                font-size: 1.2rem;
+                color: var(--text-secondary);
+                vertical-align: middle;
+              "
+              >vs</span
+            >
+            Team 2
+          </h3>
+        </div>
+
+        <hr />
+
+        <form
+          id="setupForm"
+          onsubmit="
+            event.preventDefault();
+            startMatch();
+          "
+        >
+          <label
+            style="
+              font-size: 0.85rem;
+              color: var(--text-secondary);
+              display: block;
+              text-align: left;
+              margin-top: 15px;
+            "
+            >Who won the toss?</label
+          >
+          <select id="tossWinner" required></select>
+
+          <label
+            style="
+              font-size: 0.85rem;
+              color: var(--text-secondary);
+              display: block;
+              text-align: left;
+              margin-top: 15px;
+            "
+            >Decision</label
+          >
+          <select id="tossDecision" required>
+            <option value="BAT">Bat First</option>
+            <option value="BOWL">Bowl First</option>
+          </select>
+
+          <button type="submit" style="width: 100%; margin-top: 30px">
+            Start Live Match
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script src="/pages/match.js"></script>
+  </body>
+</html>

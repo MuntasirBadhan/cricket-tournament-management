@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tournament Dashboard | Cricket Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .dashboard-header {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .dashboard-info {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .info-pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        .info-pill strong {
+            color: #ffffff;
+        }
+        .section-title {
+            margin-top: 40px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .registered-team-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-color);
+            padding: 14px 20px;
+            border-radius: var(--radius-md);
+            margin-bottom: 10px;
+            transition: all 0.25s ease;
+        }
+        .registered-team-item:hover {
+            border-color: rgba(99, 102, 241, 0.25);
+            background: rgba(255,255,255,0.04);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Header Section -->
+        <div class="dashboard-header">
+            <div>
+                <h1 id="tournamentTitle" style="font-size: 2.2rem; background: linear-gradient(135deg, #ffffff 60%, var(--accent-info) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Loading Tournament...</h1>
+                <div class="dashboard-info" id="tournamentMeta"></div>
+            </div>
+            <div>
+                <a href="/" class="badge info" style="text-decoration: none; padding: 10px 16px; border-radius: var(--radius-sm);">Home</a>
+            </div>
+        </div>
+
+        <!-- Add Team Section -->
+        <div id="addTeamSection" class="team-form-card">
+            <h3 style="margin-bottom: 15px;">Register New Team</h3>
+            <div class="team-input-row">
+                <input
+                    type="text"
+                    id="teamName"
+                    placeholder="Enter Team Name (e.g. Dhaka Gladiators)"
+                >
+                <button onclick="addTeam()">
+                    Register Team
+                </button>
+            </div>
+        </div>
+
+        <!-- Registered Teams and Actions -->
+        <div id="registrationStatusSection">
+            <div class="section-title">
+                <h2>Registered Teams</h2>
+                <div id="teamCountBadge" class="badge success">0 / 0 Teams</div>
+            </div>
+            <div id="teamsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;"></div>
+        </div>
+
+        <div id="generationActions" style="margin-top: 40px; display: flex; gap: 15px; flex-wrap: wrap;">
+            <button id="btnGenGroups" onclick="generateGroups()" class="secondary">
+                Generate Groups
+            </button>
+            <button id="btnGenFixtures" onclick="generateFixtures()">
+                Generate Fixtures
+            </button>
+        </div>
+
+        <!-- Groups Section -->
+        <div id="groupsContainer" style="display: none;">
+            <div class="section-title">
+                <h2>Groups</h2>
+            </div>
+            <div id="groupsSection" class="groups-grid"></div>
+        </div>
+
+        <!-- Fixtures Section -->
+        <div id="fixturesContainer" style="display: none;">
+            <div class="section-title">
+                <h2>Fixtures & Matches</h2>
+            </div>
+            <div id="fixturesSection" class="fixtures-grid"></div>
+        </div>
+
+    </div>
+
+    <!-- Add Player Modal -->
+    <div id="addPlayerModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('addPlayerModal')">&times;</span>
+            <h3 id="addPlayerTeamName" style="color: var(--accent-info); margin-bottom: 20px;">Add Player</h3>
+            <form id="addPlayerForm" onsubmit="submitAddPlayer(event)">
+                <input type="hidden" id="addPlayerTeamId">
+                <label style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-top: 10px;">Player Name</label>
+                <input type="text" id="playerName" placeholder="e.g. Shakib Al Hasan" required>
+                
+                <label style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-top: 15px;">Role</label>
+                <select id="playerRole">
+                    <option value="Batsman">Batsman</option>
+                    <option value="Bowler">Bowler</option>
+                    <option value="All_Rounder">All Rounder</option>
+                    <option value="Wicketkeeper">Wicketkeeper</option>
+                </select>
+                <button type="submit" style="width: 100%; margin-top: 25px;">Add Player</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Players Modal -->
+    <div id="editPlayersModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close-btn" onclick="closeModal('editPlayersModal')">&times;</span>
+            <h3 id="editPlayersTeamName" style="color: var(--accent-info); margin-bottom: 10px;">Manage Players</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 20px;">Add, edit, or remove players from the squad.</p>
+            <div id="playersListContainer" class="item-list"></div>
+        </div>
+    </div>
+
+    <script src="/js/dashboard.js"></script>
+
+</body>
+</html>
