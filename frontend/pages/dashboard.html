@@ -75,6 +75,9 @@
             </div>
         </div>
 
+        <!-- Tournament Champion Announcement Banner -->
+        <div id="winnerBannerContainer" style="display: none;"></div>
+
         <!-- Add Team Section -->
         <div id="addTeamSection" class="team-form-card">
             <h3 style="margin-bottom: 15px;">Register New Team</h3>
@@ -122,6 +125,54 @@
                 <h2>Fixtures & Matches</h2>
             </div>
             <div id="fixturesSection" class="fixtures-grid"></div>
+        </div>
+
+        <!-- Leaderboards Section -->
+        <div id="leaderboardsSection" style="display: none; margin-top: 50px;">
+            <div class="section-title">
+                <h2>Tournament Leaderboards</h2>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; margin-top: 25px;">
+                <!-- Top Batsmen -->
+                <div class="group-card" style="padding: 20px;">
+                    <h3 style="color: var(--accent-warning); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; text-align: center;">🏏 Top Scorers (Runs)</h3>
+                    <div class="table-responsive">
+                        <table class="leaderboard-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;">#</th>
+                                    <th style="text-align: left;">Player</th>
+                                    <th>Team</th>
+                                    <th>Mat</th>
+                                    <th>Runs</th>
+                                    <th>SR</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topScorersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Top Bowlers -->
+                <div class="group-card" style="padding: 20px;">
+                    <h3 style="color: var(--accent-success); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; text-align: center;">🥎 Top Wicket Takers</h3>
+                    <div class="table-responsive">
+                        <table class="leaderboard-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;">#</th>
+                                    <th style="text-align: left;">Player</th>
+                                    <th>Team</th>
+                                    <th>Mat</th>
+                                    <th>Wkts</th>
+                                    <th>Econ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topBowlersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
 
     </div>

@@ -164,6 +164,7 @@ CREATE TABLE IF NOT EXISTS `points_table` (
   `wins` int(11) DEFAULT 0,
   `losses` int(11) DEFAULT 0,
   `points` int(11) DEFAULT 0,
+  `net_run_rate` double DEFAULT 0.0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),

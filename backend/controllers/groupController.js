@@ -117,3 +117,54 @@ exports.getGroupsByTournament = async (req, res) => {
     res.status(500).json(error);
   }
 };
+
+exports.getGroupStandings = async (req, res) => {
+  try {
+    const tournamentId = req.params.tournamentId;
+
+    const [standings] = await db.query(
+      `
+      SELECT 
+        pt.group_id,
+        g.group_name,
+        pt.team_id,
+        t.team_name,
+        pt.matches_played,
+        pt.wins,
+        pt.losses,
+        pt.points,
+        pt.net_run_rate
+      FROM points_table pt
+      JOIN teams t ON pt.team_id = t.id
+      JOIN groups g ON pt.group_id = g.id
+      WHERE pt.tournament_id = ?
+      ORDER BY pt.group_id, pt.points DESC, pt.wins DESC, pt.net_run_rate DESC
+      `,
+      [tournamentId]
+    );
+
+    const groupStandings = {};
+    standings.forEach(row => {
+      if (!groupStandings[row.group_id]) {
+        groupStandings[row.group_id] = {
+          group_id: row.group_id,
+          group_name: row.group_name,
+          teams: []
+        };
+      }
+      groupStandings[row.group_id].teams.push({
+        team_id: row.team_id,
+        team_name: row.team_name,
+        matches_played: row.matches_played,
+        wins: row.wins,
+        losses: row.losses,
+        points: row.points,
+        net_run_rate: row.net_run_rate
+      });
+    });
+
+    res.json(Object.values(groupStandings));
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};

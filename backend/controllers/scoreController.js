@@ -1,5 +1,89 @@
 const db = require("../config/db");
 
+// Helper to update Net Run Rate for all teams in the tournament
+async function updateNetRunRate(tournamentId, connection = db) {
+  const [teams] = await connection.query("SELECT id FROM teams WHERE tournament_id = ?", [tournamentId]);
+  const [tournamentRows] = await connection.query("SELECT overs_per_match FROM tournaments WHERE id = ?", [tournamentId]);
+  
+  if (!tournamentRows.length) return;
+  const maxOvers = tournamentRows[0].overs_per_match;
+  const maxBalls = maxOvers * 6;
+
+  for (const team of teams) {
+    const teamId = team.id;
+    const [matches] = await connection.query(
+      `
+      SELECT m.id, m.team1_id, m.team2_id
+      FROM matches m
+      WHERE m.tournament_id = ? AND m.stage = 'GROUP' AND m.match_status = 'COMPLETED'
+        AND (m.team1_id = ? OR m.team2_id = ?)
+      `,
+      [tournamentId, teamId, teamId]
+    );
+
+    let totalRunsScored = 0;
+    let totalBallsFaced = 0;
+    let totalRunsConceded = 0;
+    let totalBallsBowled = 0;
+
+    for (const m of matches) {
+      const [innings] = await connection.query(
+        "SELECT batting_team_id, runs, wickets, balls FROM match_scores WHERE match_id = ? ORDER BY innings_no",
+        [m.id]
+      );
+
+      if (innings.length < 2) continue;
+
+      const inn1 = innings[0];
+      const inn2 = innings[1];
+
+      const [p1Rows] = await connection.query("SELECT COUNT(*) as total FROM players WHERE team_id = ?", [inn1.batting_team_id]);
+      const [p2Rows] = await connection.query("SELECT COUNT(*) as total FROM players WHERE team_id = ?", [inn2.batting_team_id]);
+      
+      const totalPlayers1 = p1Rows[0].total || 11;
+      const totalPlayers2 = p2Rows[0].total || 11;
+
+      const maxWickets1 = totalPlayers1 > 1 ? totalPlayers1 - 1 : 10;
+      const maxWickets2 = totalPlayers2 > 1 ? totalPlayers2 - 1 : 10;
+
+      const inn1AllOut = inn1.wickets >= maxWickets1;
+      const inn2AllOut = inn2.wickets >= maxWickets2;
+
+      if (inn1.batting_team_id === teamId) {
+        totalRunsScored += inn1.runs;
+        totalBallsFaced += inn1AllOut ? maxBalls : inn1.balls;
+
+        totalRunsConceded += inn2.runs;
+        totalBallsBowled += inn2AllOut ? maxBalls : inn2.balls;
+      } else {
+        totalRunsConceded += inn1.runs;
+        totalBallsBowled += inn1AllOut ? maxBalls : inn1.balls;
+
+        totalRunsScored += inn2.runs;
+        totalBallsFaced += inn2AllOut ? maxBalls : inn2.balls;
+      }
+    }
+
+    let nrr = 0.0;
+    const oversFaced = totalBallsFaced / 6;
+    const oversBowled = totalBallsBowled / 6;
+
+    if (oversFaced > 0) {
+      nrr += (totalRunsScored / oversFaced);
+    }
+    if (oversBowled > 0) {
+      nrr -= (totalRunsConceded / oversBowled);
+    }
+
+    nrr = Math.round(nrr * 1000) / 1000;
+
+    await connection.query(
+      "UPDATE points_table SET net_run_rate = ? WHERE tournament_id = ? AND team_id = ?",
+      [nrr, tournamentId, teamId]
+    );
+  }
+}
+
 // Helper to complete the match and update points table if it is group stage
 async function completeMatch(matchId, winnerId, connection = db) {
   await connection.query(
@@ -56,6 +140,9 @@ async function completeMatch(matchId, winnerId, connection = db) {
       `,
       [isTeam2Winner ? 1 : 0, isTeam1Winner ? 1 : 0, isTeam2Winner ? 2 : (isTie ? 1 : 0), match.tournament_id, match.group_id, team2]
     );
+
+    // Update Net Run Rate for all teams in the tournament
+    await updateNetRunRate(match.tournament_id, connection);
   }
 }
 

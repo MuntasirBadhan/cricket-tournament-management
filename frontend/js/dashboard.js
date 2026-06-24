@@ -53,8 +53,14 @@ async function loadTournament() {
     }
 
     await loadTeams();
-    await loadGroups();
-    await loadFixtures();
+    const groups = await loadGroups();
+    const matches = await loadFixtures();
+    
+    updateTournamentProgression(matches, groups);
+    
+    if (matches && matches.length > 0) {
+      await loadLeaderboards();
+    }
   } catch (err) {
     console.error(err);
   }
@@ -315,15 +321,15 @@ async function generateGroups() {
 }
 
 async function loadGroups() {
-  if (!globalTournament || globalTournament.tournament_type === "KNOCK_OUT") return;
+  if (!globalTournament || globalTournament.tournament_type === "KNOCK_OUT") return null;
 
   try {
-    const response = await fetch(`/api/groups/${tournamentId}`);
+    const response = await fetch(`/api/groups/standings/${tournamentId}`);
     const groups = await response.json();
 
     if (groups.length === 0) {
       document.getElementById("groupsContainer").style.display = "none";
-      return;
+      return groups;
     }
 
     document.getElementById("groupsContainer").style.display = "block";
@@ -331,39 +337,66 @@ async function loadGroups() {
 
     for (const group of groups) {
       html += `
-        <div class="group-card">
-          <h3>${group.group_name}</h3>
+        <div class="group-card" style="grid-column: span 2; width: 100%;">
+          <h3>${group.group_name} Standings</h3>
+          <div class="table-responsive">
+            <table class="points-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px; text-align: center;">Pos</th>
+                  <th style="text-align: left;">Team</th>
+                  <th>P</th>
+                  <th>W</th>
+                  <th>L</th>
+                  <th>NRR</th>
+                  <th>Pts</th>
+                  <th style="width: 150px; text-align: center;">Manage</th>
+                </tr>
+              </thead>
+              <tbody>
       `;
 
       if (group.teams.length === 0) {
-        html += `<p style="text-align: center; color: var(--text-secondary); padding: 10px;">No teams assigned yet.</p>`;
+        html += `<tr><td colspan="8" style="text-align: center; color: var(--text-secondary); padding: 15px;">No teams assigned yet.</td></tr>`;
       } else {
+        let pos = 1;
         for (const team of group.teams) {
-          // Fetch squad details
-          const squadRes = await fetch(`/api/players/team/${team.id}`);
-          const squad = await squadRes.json();
-          
           html += `
-            <div class="group-team">
-              <div>
-                <strong>${team.team_name}</strong>
-                <span style="font-size:0.75rem; color: var(--text-secondary); display:block;">Squad: ${squad.length} players</span>
-              </div>
-              <div class="team-meta-actions">
-                <button class="btn-icon" onclick="triggerAddPlayer(${team.id}, '${team.team_name}')">Add Player</button>
-                <button class="btn-icon" onclick="triggerManagePlayers(${team.id}, '${team.team_name}')">Squad</button>
-              </div>
-            </div>
+            <tr>
+              <td style="text-align: center; font-weight: 700; color: ${pos <= 2 ? 'var(--accent-success)' : 'var(--text-secondary)'};">${pos}</td>
+              <td class="team-name-cell">${team.team_name}</td>
+              <td>${team.matches_played}</td>
+              <td>${team.wins}</td>
+              <td>${team.losses}</td>
+              <td style="font-weight: 600; color: ${team.net_run_rate >= 0 ? 'var(--accent-success)' : 'var(--accent-danger)'};">
+                ${team.net_run_rate > 0 ? '+' : ''}${team.net_run_rate.toFixed(3)}
+              </td>
+              <td style="font-weight: 700; color: var(--accent-info);">${team.points}</td>
+              <td>
+                <div class="team-meta-actions" style="justify-content: center;">
+                  <button class="btn-icon" onclick="triggerAddPlayer(${team.team_id}, '${team.team_name.replace(/'/g, "\\'")}')">Add</button>
+                  <button class="btn-icon" onclick="triggerManagePlayers(${team.team_id}, '${team.team_name.replace(/'/g, "\\'")}')">Squad</button>
+                </div>
+              </td>
+            </tr>
           `;
+          pos++;
         }
       }
 
-      html += `</div>`;
+      html += `
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
     }
 
     document.getElementById("groupsSection").innerHTML = html;
+    return groups;
   } catch (err) {
     console.error(err);
+    return null;
   }
 }
 
@@ -391,7 +424,7 @@ async function loadFixtures() {
 
     if (matches.length === 0) {
       document.getElementById("fixturesContainer").style.display = "none";
-      return;
+      return matches;
     }
 
     document.getElementById("fixturesContainer").style.display = "block";
@@ -410,6 +443,12 @@ async function loadFixtures() {
         clickAction = `window.location.href='/pages/scoreboard.html?matchId=${match.id}'`;
       }
 
+      // If completed, show who won
+      let winnerLabel = "";
+      if (match.match_status === "COMPLETED") {
+        winnerLabel = `<div style="font-size: 0.8rem; color: var(--accent-success); margin-top: 6px; font-weight: 600;">Winner: ${match.winner_name || 'Tied'}</div>`;
+      }
+
       html += `
         <div class="fixture-card" onclick="${clickAction}">
           <div>
@@ -419,6 +458,7 @@ async function loadFixtures() {
               <span class="fixture-vs">VS</span>
               <span>${match.team2}</span>
             </div>
+            ${winnerLabel}
           </div>
           <div>
             <div class="fixture-status ${statusClass}">${displayStatus}</div>
@@ -428,8 +468,177 @@ async function loadFixtures() {
     });
 
     document.getElementById("fixturesSection").innerHTML = html;
+    return matches;
   } catch (err) {
     console.error(err);
+    return null;
+  }
+}
+
+function updateTournamentProgression(matches, groups) {
+  const generationActions = document.getElementById("generationActions");
+  const winnerBanner = document.getElementById("winnerBannerContainer");
+
+  const hasGroups = groups && groups.length > 0;
+  const hasMatches = matches && matches.length > 0;
+  
+  if (hasGroups || hasMatches) {
+    document.getElementById("addTeamSection").style.display = "none";
+  }
+
+  // Handle Registered Teams section display
+  if (globalTournament.tournament_type === "GROUP_STAGE" && hasGroups) {
+    document.getElementById("registrationStatusSection").style.display = "none";
+  } else {
+    document.getElementById("registrationStatusSection").style.display = "block";
+  }
+
+  if (!hasMatches) {
+    if (globalTournament.tournament_type === "KNOCK_OUT") {
+      generationActions.innerHTML = `
+        <button id="btnGenFixtures" onclick="generateFixtures()">
+            Generate Fixtures
+        </button>
+      `;
+    } else {
+      if (hasGroups) {
+        generationActions.innerHTML = `
+          <button id="btnGenFixtures" onclick="generateFixtures()">
+              Generate Fixtures
+          </button>
+        `;
+      } else {
+        generationActions.innerHTML = `
+          <button id="btnGenGroups" onclick="generateGroups()" class="secondary">
+              Generate Groups
+          </button>
+          <button id="btnGenFixtures" onclick="generateFixtures()">
+              Generate Fixtures
+          </button>
+        `;
+      }
+    }
+    winnerBanner.style.display = "none";
+    return;
+  }
+
+  // We have matches. Find the highest stage currently in matches.
+  const stagesOrder = ["GROUP", "QUARTER_FINAL", "SEMI_FINAL", "FINAL"];
+  let highestStageIdx = -1;
+  matches.forEach(m => {
+    const idx = stagesOrder.indexOf(m.stage);
+    if (idx > highestStageIdx) highestStageIdx = idx;
+  });
+
+  const currentStage = stagesOrder[highestStageIdx];
+  const stageMatches = matches.filter(m => m.stage === currentStage);
+  const incompleteMatches = stageMatches.filter(m => m.match_status !== "COMPLETED");
+  const allCompleted = incompleteMatches.length === 0;
+
+  // Check if tournament is completed (Final stage completed)
+  const finalMatch = matches.find(m => m.stage === "FINAL");
+  const isFinalCompleted = finalMatch && finalMatch.match_status === "COMPLETED";
+
+  if (isFinalCompleted) {
+    generationActions.style.display = "none";
+    winnerBanner.style.display = "block";
+    
+    const winnerName = finalMatch.winner_name || "Tied Match";
+    winnerBanner.innerHTML = `
+      <div class="champion-card">
+        <h2>🏆 ${winnerName} is the CHAMPION! 🏆</h2>
+        <p>Congratulations to the winning team of the ${globalTournament.name} tournament!</p>
+      </div>
+    `;
+    return;
+  }
+
+  generationActions.style.display = "flex";
+  
+  if (allCompleted) {
+    let nextStageLabel = "";
+    if (currentStage === "GROUP") {
+      const qual = globalTournament.qualification_type;
+      if (qual === "QUARTER_FINAL") nextStageLabel = "Quarter-Finals";
+      else if (qual === "SEMI_FINAL") nextStageLabel = "Semi-Finals";
+      else nextStageLabel = "Finals";
+    } else if (currentStage === "QUARTER_FINAL") {
+      nextStageLabel = "Semi-Finals";
+    } else if (currentStage === "SEMI_FINAL") {
+      nextStageLabel = "Finals";
+    }
+
+    generationActions.innerHTML = `
+      <button id="btnGenFixtures" onclick="generateFixtures()" style="background: linear-gradient(135deg, var(--accent-success) 0%, #059669 100%); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);">
+          Generate ${nextStageLabel} Fixtures &raquo;
+      </button>
+    `;
+  } else {
+    const stageClean = currentStage.replace("_", " ");
+    generationActions.innerHTML = `
+      <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); padding: 15px 25px; border-radius: var(--radius-md); width: 100%; display: flex; align-items: center; gap: 12px; color: var(--text-secondary);">
+        <span class="badge warning">${incompleteMatches.length} matches pending</span>
+        <span>All matches in the <strong>${stageClean}</strong> stage must be completed to progress.</span>
+      </div>
+    `;
+  }
+  
+  winnerBanner.style.display = "none";
+}
+
+async function loadLeaderboards() {
+  try {
+    // Load Top Scorers
+    const runsRes = await fetch(`/api/players/stats/top-scorers/${tournamentId}`);
+    const scorers = await runsRes.json();
+    
+    const scorersBody = document.getElementById("topScorersBody");
+    if (scorers.length === 0) {
+      scorersBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 15px;">No stats recorded yet.</td></tr>`;
+    } else {
+      let html = "";
+      scorers.forEach((p, idx) => {
+        html += `
+          <tr>
+            <td class="leaderboard-rank">${idx + 1}</td>
+            <td class="player-name-cell">${p.player_name}</td>
+            <td style="color: var(--text-secondary);">${p.team_name}</td>
+            <td>${p.matches_played}</td>
+            <td style="font-weight: 700; color: var(--accent-warning);">${p.total_runs}</td>
+            <td style="color: var(--text-secondary);">${p.strike_rate}</td>
+          </tr>
+        `;
+      });
+      scorersBody.innerHTML = html;
+    }
+
+    // Load Top Bowlers
+    const wicketsRes = await fetch(`/api/players/stats/top-bowlers/${tournamentId}`);
+    const bowlers = await wicketsRes.json();
+    
+    const bowlersBody = document.getElementById("topBowlersBody");
+    if (bowlers.length === 0) {
+      bowlersBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 15px;">No stats recorded yet.</td></tr>`;
+    } else {
+      let html = "";
+      bowlers.forEach((p, idx) => {
+        html += `
+          <tr>
+            <td class="leaderboard-rank" style="color: var(--accent-success);">${idx + 1}</td>
+            <td class="player-name-cell">${p.player_name}</td>
+            <td style="color: var(--text-secondary);">${p.team_name}</td>
+            <td>${p.matches_played}</td>
+            <td style="font-weight: 700; color: var(--accent-success);">${p.total_wickets}</td>
+            <td style="color: var(--text-secondary);">${p.economy}</td>
+          </tr>
+        `;
+      });
+      bowlersBody.innerHTML = html;
+    }
+
+    document.getElementById("leaderboardsSection").style.display = "block";
+  } catch (err) {
+    console.error("Error loading leaderboards:", err);
   }
 }
 

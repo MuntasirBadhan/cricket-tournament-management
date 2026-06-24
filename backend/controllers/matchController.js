@@ -10,9 +10,13 @@ exports.getFixtures = async (req, res) => {
       m.id,
       m.stage,
       m.match_status,
+      m.winner_id,
+      m.team1_id,
+      m.team2_id,
 
       t1.team_name AS team1,
       t2.team_name AS team2,
+      tw.team_name AS winner_name,
 
       g.group_name
 
@@ -23,6 +27,9 @@ exports.getFixtures = async (req, res) => {
 
       LEFT JOIN teams t2
       ON m.team2_id = t2.id
+
+      LEFT JOIN teams tw
+      ON m.winner_id = tw.id
 
       LEFT JOIN groups g
       ON m.group_id = g.id

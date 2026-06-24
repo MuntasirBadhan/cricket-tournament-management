@@ -621,3 +621,79 @@ hr {
   background: rgba(245, 158, 11, 0.15);
   color: var(--accent-warning);
 }
+
+/* Points Table & Stats Leaderboard styling */
+.points-table, .leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  font-size: 0.9rem;
+}
+
+.points-table th, .leaderboard-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  padding: 10px 8px;
+  border-bottom: 1.5px solid var(--border-color);
+  text-align: center;
+}
+
+.points-table td, .leaderboard-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.points-table tr:hover, .leaderboard-table tr:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.points-table td.team-name-cell, .leaderboard-table td.player-name-cell {
+  text-align: left;
+  font-weight: 600;
+}
+
+.leaderboard-rank {
+  font-weight: 700;
+  color: var(--accent-warning);
+}
+
+.champion-card {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(99, 102, 241, 0.1) 100%);
+  border: 2px solid var(--accent-warning);
+  border-radius: var(--radius-lg);
+  padding: 30px;
+  margin-bottom: 30px;
+  text-align: center;
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);
+  animation: float-champion 3s ease-in-out infinite;
+}
+
+.champion-card h2 {
+  font-size: 2.2rem;
+  color: var(--accent-warning);
+  margin-bottom: 10px;
+  text-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+}
+
+.champion-card p {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+}
+
+@keyframes float-champion {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+  100% { transform: translateY(0px); }
+}
+
+/* Make tables scrollable on small screens */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
