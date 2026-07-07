@@ -92,14 +92,14 @@ function renderLiveScoring(data) {
     const nonStrikerSel = document.getElementById("nonStrikerSelect");
     if (nonStrikerNeed) {
       nonStrikerBox.style.display = "block";
-      // Exclude striker if we're picking both
-      const excludeId = strikerNeed ? null : data.striker.player_id;
+      // Exclude striker if we're picking both or if striker is already set on the match
+      const excludeId = strikerNeed ? (strikerSel.value ? parseInt(strikerSel.value, 10) : null) : data.striker.player_id;
       populateBatsmanDropdown(nonStrikerSel, data.yetToBat, excludeId);
       
       // Update non-striker dropdown when striker changes
       if (strikerNeed) {
         strikerSel.onchange = () => {
-          populateBatsmanDropdown(nonStrikerSel, data.yetToBat, parseInt(strikerSel.value));
+          populateBatsmanDropdown(nonStrikerSel, data.yetToBat, parseInt(strikerSel.value, 10));
         };
       }
     } else {
@@ -208,6 +208,12 @@ async function submitPlayerSelection() {
     const val = document.getElementById("nonStrikerSelect").value;
     if (!val || val === "") { alert("Select a non-striker"); return; }
     body.non_striker_id = parseInt(val, 10);
+  }
+
+  // Validate that striker and non-striker are different players
+  if (body.striker_id && body.non_striker_id && body.striker_id === body.non_striker_id) {
+    alert("Striker and Non-Striker cannot be the same player!");
+    return;
   }
 
   if (document.getElementById("bowlerSelectBox").style.display !== "none") {

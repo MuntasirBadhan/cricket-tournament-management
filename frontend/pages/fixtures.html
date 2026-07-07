@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fixtures - Cricket Tournament</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <style>
+      .fixtures-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      .fixtures-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 8px;
+      }
+
+      .fixtures-header h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+
+      .nav-buttons {
+        display: flex;
+        gap: 10px;
+      }
+
+      button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.3s;
+      }
+
+      .btn-primary {
+        background-color: #007bff;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background-color: #0056b3;
+      }
+
+      .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+      }
+
+      .btn-secondary:hover {
+        background-color: #545b62;
+      }
+
+      .fixtures-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .fixture-card {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition:
+          transform 0.3s,
+          box-shadow 0.3s;
+        cursor: pointer;
+      }
+
+      .fixture-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      }
+
+      .fixture-stage {
+        font-size: 12px;
+        color: #666;
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-bottom: 10px;
+      }
+
+      .fixture-teams {
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        margin: 20px 0;
+        font-size: 16px;
+        font-weight: bold;
+      }
+
+      .fixture-vs {
+        font-size: 12px;
+        color: #999;
+        font-weight: normal;
+        padding: 0 10px;
+      }
+
+      .fixture-status {
+        display: inline-block;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        margin-top: 15px;
+        width: 100%;
+      }
+
+      .fixture-status.PENDING {
+        background-color: #fff3cd;
+        color: #856404;
+      }
+
+      .fixture-status.LIVE {
+        background-color: #d1ecf1;
+        color: #0c5460;
+      }
+
+      .fixture-status.COMPLETED {
+        background-color: #d4edda;
+        color: #155724;
+      }
+
+      .stage-section {
+        margin-bottom: 40px;
+      }
+
+      .stage-title {
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 3px solid #007bff;
+        color: #333;
+      }
+
+      .filter-section {
+        margin-bottom: 20px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .filter-btn {
+        padding: 8px 16px;
+        border: 2px solid #007bff;
+        background: white;
+        color: #007bff;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .filter-btn.active {
+        background: #007bff;
+        color: white;
+      }
+
+      .filter-btn:hover {
+        background: #007bff;
+        color: white;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #666;
+      }
+
+      .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="fixtures-container">
+      <!-- Header -->
+      <div class="fixtures-header">
+        <div>
+          <h1 id="tournamentTitle">Tournament Fixtures</h1>
+        </div>
+        <div class="nav-buttons">
+          <button class="btn-secondary" onclick="goBack()">← Back</button>
+        </div>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="filter-section">
+        <button class="filter-btn active" onclick="filterByStage('ALL')">
+          All Matches
+        </button>
+        <button class="filter-btn" onclick="filterByStage('GROUP')">
+          Group Stage
+        </button>
+        <button class="filter-btn" onclick="filterByStage('SEMI_FINAL')">
+          Semifinals
+        </button>
+        <button class="filter-btn" onclick="filterByStage('FINAL')">
+          Finals
+        </button>
+      </div>
+
+      <!-- Fixtures Content -->
+      <div id="fixturesContent"></div>
+    </div>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const tournamentId = params.get("tournamentId");
+      let allMatches = [];
+      let currentFilter = "ALL";
+
+      async function loadFixtures() {
+        if (!tournamentId) {
+          document.getElementById("fixturesContent").innerHTML =
+            '<div class="empty-state"><p>Tournament ID not found</p></div>';
+          return;
+        }
+
+        try {
+          const response = await fetch(`/api/matches/${tournamentId}`);
+          allMatches = await response.json();
+
+          // Get tournament details
+          const tourRes = await fetch(`/api/tournaments/${tournamentId}`);
+          const tournament = await tourRes.json();
+          document.getElementById("tournamentTitle").innerText =
+            tournament[0].tournament_name + " - Fixtures";
+
+          renderFixtures();
+        } catch (error) {
+          console.error("Error loading fixtures:", error);
+          document.getElementById("fixturesContent").innerHTML =
+            '<div class="empty-state"><p>Error loading fixtures</p></div>';
+        }
+      }
+
+      function filterByStage(stage) {
+        currentFilter = stage;
+
+        // Update active button
+        document
+          .querySelectorAll(".filter-btn")
+          .forEach((btn) => btn.classList.remove("active"));
+        event.target.classList.add("active");
+
+        renderFixtures();
+      }
+
+      function renderFixtures() {
+        if (allMatches.length === 0) {
+          document.getElementById("fixturesContent").innerHTML =
+            '<div class="empty-state"><div class="empty-state-icon">📅</div><p>No matches scheduled yet</p></div>';
+          return;
+        }
+
+        // Group matches by stage
+        const groupedMatches = {};
+        const stageOrder = ["GROUP", "SEMI_FINAL", "FINAL"];
+
+        allMatches.forEach((match) => {
+          const stage = match.stage || "OTHER";
+          if (!groupedMatches[stage]) {
+            groupedMatches[stage] = [];
+          }
+          groupedMatches[stage].push(match);
+        });
+
+        let html = "";
+
+        stageOrder.forEach((stage) => {
+          if (currentFilter !== "ALL" && currentFilter !== stage) return;
+
+          const matches = groupedMatches[stage];
+          if (!matches || matches.length === 0) return;
+
+          const stageLabel = stage.replace(/_/g, " ");
+          html += `<div class="stage-section">
+            <div class="stage-title">${stageLabel}</div>
+            <div class="fixtures-grid">`;
+
+          matches.forEach((match) => {
+            const clickAction =
+              match.match_status === "PENDING"
+                ? `window.location.href='/pages/match.html?matchId=${match.id}'`
+                : `window.location.href='/pages/scoreboard.html?matchId=${match.id}'`;
+
+            html += `
+              <div class="fixture-card" onclick="${clickAction}">
+                <div class="fixture-stage">
+                  ${match.group_name ? match.group_name + " Match" : stage.replace(/_/g, " ")}
+                </div>
+                <div class="fixture-teams">
+                  <span>${match.team1}</span>
+                  <span class="fixture-vs">VS</span>
+                  <span>${match.team2}</span>
+                </div>
+                <div class="fixture-status ${match.match_status}">
+                  ${match.match_status === "PENDING" ? "Play Match" : match.match_status}
+                </div>
+              </div>
+            `;
+          });
+
+          html += `</div></div>`;
+        });
+
+        document.getElementById("fixturesContent").innerHTML = html;
+      }
+
+      function goBack() {
+        window.history.back();
+      }
+
+      loadFixtures();
+    </script>
+  </body>
+</html>

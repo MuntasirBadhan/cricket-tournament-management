@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tournament Statistics</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <style>
+      .stats-container {
+        padding: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 8px;
+      }
+
+      .header h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+
+      .nav-buttons {
+        display: flex;
+        gap: 10px;
+      }
+
+      button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.3s;
+      }
+
+      .btn-primary {
+        background-color: #007bff;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background-color: #0056b3;
+      }
+
+      .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+      }
+
+      .btn-secondary:hover {
+        background-color: #545b62;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 30px;
+        margin-bottom: 30px;
+      }
+
+      .stat-section {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .stat-title {
+        font-size: 20px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 3px solid #007bff;
+        color: #333;
+      }
+
+      .stat-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      .stat-item {
+        padding: 12px;
+        border-bottom: 1px solid #e0e0e0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: background-color 0.3s;
+      }
+
+      .stat-item:hover {
+        background-color: #f5f5f5;
+      }
+
+      .stat-item:last-child {
+        border-bottom: none;
+      }
+
+      .rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #007bff;
+        color: white;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        font-weight: bold;
+        margin-right: 12px;
+        flex-shrink: 0;
+      }
+
+      .player-info {
+        flex-grow: 1;
+      }
+
+      .player-name {
+        font-weight: bold;
+        color: #333;
+        display: block;
+      }
+
+      .team-name {
+        font-size: 12px;
+        color: #666;
+        margin-top: 2px;
+      }
+
+      .stat-value {
+        font-size: 16px;
+        font-weight: bold;
+        color: #007bff;
+        margin-left: 15px;
+        text-align: right;
+        min-width: 60px;
+      }
+
+      .stat-unit {
+        font-size: 11px;
+        color: #999;
+        font-weight: normal;
+        display: block;
+      }
+
+      .top-scorer-gold {
+        background: linear-gradient(135deg, #fff9e6 0%, #ffe680 100%);
+        border-left: 4px solid #ffc107;
+      }
+
+      .top-wicket-silver {
+        background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+        border-left: 4px solid #c0c0c0;
+      }
+
+      .top-strike-bronze {
+        background: linear-gradient(135deg, #ffe8d9 0%, #ffccb3 100%);
+        border-left: 4px solid #cd7f32;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 30px;
+        color: #999;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 30px;
+        color: #666;
+      }
+
+      .refresh-btn {
+        background-color: #28a745;
+        color: white;
+      }
+
+      .refresh-btn:hover {
+        background-color: #218838;
+      }
+
+      .all-stats-section {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        margin-top: 30px;
+      }
+
+      .table-responsive {
+        overflow-x: auto;
+      }
+
+      .stats-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .stats-table thead {
+        background-color: #f8f9fa;
+      }
+
+      .stats-table th,
+      .stats-table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+      }
+
+      .stats-table thead th {
+        font-weight: bold;
+        color: #333;
+        background-color: #007bff;
+        color: white;
+      }
+
+      .stats-table tbody tr {
+        transition: background-color 0.3s;
+      }
+
+      .stats-table tbody tr:hover {
+        background-color: #f5f5f5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stats-container">
+      <div class="header">
+        <div>
+          <h1>Tournament Statistics</h1>
+          <p id="tournamentName" style="margin: 5px 0 0 0">Loading...</p>
+        </div>
+        <div class="nav-buttons">
+          <button class="btn-secondary" onclick="goToDashboard()">Back</button>
+          <button class="btn-primary refresh-btn" onclick="loadStatistics()">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="loading">Loading statistics...</div>
+      </div>
+
+      <div class="all-stats-section" id="detailedStats" style="display: none">
+        <h2 style="margin-top: 0">Detailed Statistics</h2>
+        <div class="table-responsive" id="detailedStatsContainer"></div>
+      </div>
+    </div>
+
+    <script>
+      const baseURL = "/api";
+      const params = new URLSearchParams(window.location.search);
+      let currentTournamentId =
+        params.get("tournamentId") ||
+        localStorage.getItem("currentTournamentId");
+
+      async function loadStatistics() {
+        try {
+          const response = await fetch(
+            `${baseURL}/statistics/tournament/${currentTournamentId}`,
+          );
+          const data = await response.json();
+
+          const grid = document.getElementById("statsGrid");
+          grid.innerHTML = "";
+
+          // Top Scorers
+          const scorersSection = document.createElement("div");
+          scorersSection.className = "stat-section";
+          scorersSection.innerHTML =
+            '<div class="stat-title">🏏 Top Scorers</div>';
+          const scorersList = document.createElement("ul");
+          scorersList.className = "stat-list";
+
+          if (data.topScorers && data.topScorers.length > 0) {
+            data.topScorers.forEach((player, index) => {
+              const item = document.createElement("li");
+              item.className =
+                "stat-item " + (index === 0 ? "top-scorer-gold" : "");
+              item.innerHTML = `
+                            <div style="display: flex; align-items: center; flex-grow: 1;">
+                                <span class="rank-badge">${index + 1}</span>
+                                <div class="player-info">
+                                    <span class="player-name">${player.player_name}</span>
+                                    <span class="team-name">${player.team_name}</span>
+                                </div>
+                            </div>
+                            <div class="stat-value">${player.total_runs || 0}<span class="stat-unit">runs</span></div>
+                        `;
+              scorersList.appendChild(item);
+            });
+          } else {
+            scorersList.innerHTML =
+              '<li class="stat-item"><div class="empty-state">No matches completed yet</div></li>';
+          }
+
+          scorersSection.appendChild(scorersList);
+          grid.appendChild(scorersSection);
+
+          // Top Wicket Takers
+          const wicketSection = document.createElement("div");
+          wicketSection.className = "stat-section";
+          wicketSection.innerHTML =
+            '<div class="stat-title">🎯 Top Wicket Takers</div>';
+          const wicketList = document.createElement("ul");
+          wicketList.className = "stat-list";
+
+          if (data.topWicketTakers && data.topWicketTakers.length > 0) {
+            data.topWicketTakers.forEach((player, index) => {
+              const item = document.createElement("li");
+              item.className =
+                "stat-item " + (index === 0 ? "top-wicket-silver" : "");
+              item.innerHTML = `
+                            <div style="display: flex; align-items: center; flex-grow: 1;">
+                                <span class="rank-badge" style="background: #6c757d;">${index + 1}</span>
+                                <div class="player-info">
+                                    <span class="player-name">${player.player_name}</span>
+                                    <span class="team-name">${player.team_name}</span>
+                                </div>
+                            </div>
+                            <div class="stat-value">${player.total_wickets || 0}<span class="stat-unit">wickets</span></div>
+                        `;
+              wicketList.appendChild(item);
+            });
+          } else {
+            wicketList.innerHTML =
+              '<li class="stat-item"><div class="empty-state">No matches completed yet</div></li>';
+          }
+
+          wicketSection.appendChild(wicketList);
+          grid.appendChild(wicketSection);
+
+          // Best Strike Rates
+          const strikeSection = document.createElement("div");
+          strikeSection.className = "stat-section";
+          strikeSection.innerHTML =
+            '<div class="stat-title">⚡ Best Strike Rates (Min 20 balls)</div>';
+          const strikeList = document.createElement("ul");
+          strikeList.className = "stat-list";
+
+          if (data.bestStrikeRates && data.bestStrikeRates.length > 0) {
+            data.bestStrikeRates.forEach((player, index) => {
+              const item = document.createElement("li");
+              item.className =
+                "stat-item " + (index === 0 ? "top-strike-bronze" : "");
+              item.innerHTML = `
+                            <div style="display: flex; align-items: center; flex-grow: 1;">
+                                <span class="rank-badge" style="background: #ff9800;">${index + 1}</span>
+                                <div class="player-info">
+                                    <span class="player-name">${player.player_name}</span>
+                                    <span class="team-name">${player.team_name}</span>
+                                </div>
+                            </div>
+                            <div class="stat-value">${player.strike_rate || 0}<span class="stat-unit">%</span></div>
+                        `;
+              strikeList.appendChild(item);
+            });
+          } else {
+            strikeList.innerHTML =
+              '<li class="stat-item"><div class="empty-state">No matches completed yet</div></li>';
+          }
+
+          strikeSection.appendChild(strikeList);
+          grid.appendChild(strikeSection);
+
+          // Load tournament info
+          const tourResponse = await fetch(
+            `/api/tournaments/${currentTournamentId}`,
+          );
+          const tournament = await tourResponse.json();
+          document.getElementById("tournamentName").textContent =
+            tournament[0].tournament_name;
+
+          // Load detailed statistics
+          await loadDetailedStats();
+        } catch (error) {
+          console.error("Error loading statistics:", error);
+          document.getElementById("statsGrid").innerHTML =
+            '<div class="empty-state">Failed to load statistics</div>';
+        }
+      }
+
+      async function loadDetailedStats() {
+        try {
+          // Get top scorers with details
+          const scorersResponse = await fetch(
+            `${baseURL}/statistics/top-scorers/${currentTournamentId}/10`,
+          );
+          const scorers = await scorersResponse.json();
+
+          // Get top wicket takers with details
+          const wicketResponse = await fetch(
+            `${baseURL}/statistics/top-wicket-takers/${currentTournamentId}/10`,
+          );
+          const wicketTakers = await wicketResponse.json();
+
+          // Get best strike rates
+          const strikeResponse = await fetch(
+            `${baseURL}/statistics/best-strike-rates/${currentTournamentId}/10/20`,
+          );
+          const strikeRates = await strikeResponse.json();
+
+          // Get highest score
+          const highestResponse = await fetch(
+            `${baseURL}/statistics/highest-score/${currentTournamentId}`,
+          );
+          const highestScores = await highestResponse.json();
+
+          // Get best bowling figures
+          const bowlingResponse = await fetch(
+            `${baseURL}/statistics/best-bowling/${currentTournamentId}`,
+          );
+          const bestBowling = await bowlingResponse.json();
+
+          const detailedStats = document.getElementById("detailedStats");
+          const container = document.getElementById("detailedStatsContainer");
+
+          let html = `
+                    <h3>Top Scorers (Extended)</h3>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Team</th>
+                                <th>Matches</th>
+                                <th>Runs</th>
+                                <th>Highest</th>
+                                <th>Balls Faced</th>
+                                <th>Strike Rate</th>
+                                <th>4s</th>
+                                <th>6s</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+          scorers.forEach((player, index) => {
+            html += `<tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${player.player_name}</strong></td>
+                        <td>${player.team_name}</td>
+                        <td>${player.matches || 0}</td>
+                        <td><strong>${player.total_runs || 0}</strong></td>
+                        <td>${player.highest_score || 0}</td>
+                        <td>${player.total_balls || 0}</td>
+                        <td>${player.overall_strike_rate || 0}%</td>
+                        <td>${player.fours || 0}</td>
+                        <td>${player.sixes || 0}</td>
+                    </tr>`;
+          });
+
+          html += `
+                        </tbody>
+                    </table>
+
+                    <h3 style="margin-top: 30px;">Top Wicket Takers (Extended)</h3>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Team</th>
+                                <th>Matches</th>
+                                <th>Wickets</th>
+                                <th>Runs Conceded</th>
+                                <th>Balls Bowled</th>
+                                <th>Economy</th>
+                                <th>Avg/Wicket</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+          wicketTakers.forEach((player, index) => {
+            html += `<tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${player.player_name}</strong></td>
+                        <td>${player.team_name}</td>
+                        <td>${player.matches || 0}</td>
+                        <td><strong>${player.total_wickets || 0}</strong></td>
+                        <td>${player.runs_conceded || 0}</td>
+                        <td>${player.total_balls_bowled || 0}</td>
+                        <td>${player.economy_rate || 0}</td>
+                        <td>${player.average_runs_per_wicket || 0}</td>
+                    </tr>`;
+          });
+
+          html += `
+                        </tbody>
+                    </table>
+
+                    <h3 style="margin-top: 30px;">Best Strike Rates (Extended)</h3>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Team</th>
+                                <th>Matches</th>
+                                <th>Runs</th>
+                                <th>Balls Faced</th>
+                                <th>Strike Rate</th>
+                                <th>4s</th>
+                                <th>6s</th>
+                                <th>Highest</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+          strikeRates.forEach((player, index) => {
+            html += `<tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${player.player_name}</strong></td>
+                        <td>${player.team_name}</td>
+                        <td>${player.matches || 0}</td>
+                        <td>${player.total_runs || 0}</td>
+                        <td>${player.total_balls_faced || 0}</td>
+                        <td><strong>${player.strike_rate || 0}%</strong></td>
+                        <td>${player.fours || 0}</td>
+                        <td>${player.sixes || 0}</td>
+                        <td>${player.highest_score || 0}</td>
+                    </tr>`;
+          });
+
+          html += `
+                        </tbody>
+                    </table>
+
+                    <h3 style="margin-top: 30px;">Highest Individual Scores</h3>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Team</th>
+                                <th>Score</th>
+                                <th>Balls</th>
+                                <th>Strike Rate</th>
+                                <th>4s</th>
+                                <th>6s</th>
+                                <th>Match</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+          highestScores.forEach((player, index) => {
+            const matchup = `${player.team1} vs ${player.team2}`;
+            html += `<tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${player.player_name}</strong></td>
+                        <td>${player.team_name}</td>
+                        <td><strong>${player.highest_score || 0}</strong></td>
+                        <td>${player.balls_faced || 0}</td>
+                        <td>${player.strike_rate || 0}%</td>
+                        <td>${player.fours || 0}</td>
+                        <td>${player.sixes || 0}</td>
+                        <td>${matchup}</td>
+                    </tr>`;
+          });
+
+          html += `
+                        </tbody>
+                    </table>
+
+                    <h3 style="margin-top: 30px;">Best Bowling Figures</h3>
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Team</th>
+                                <th>Figures</th>
+                                <th>Wickets</th>
+                                <th>Runs</th>
+                                <th>Balls</th>
+                                <th>Economy</th>
+                                <th>Match</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+          bestBowling.forEach((player, index) => {
+            const matchup = `${player.team1} vs ${player.team2}`;
+            html += `<tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${player.player_name}</strong></td>
+                        <td>${player.team_name}</td>
+                        <td><strong>${player.bowling_figures || "0/0"}</strong></td>
+                        <td>${player.wickets || 0}</td>
+                        <td>${player.runs_conceded || 0}</td>
+                        <td>${player.balls_bowled || 0}</td>
+                        <td>${player.economy_rate || 0}</td>
+                        <td>${matchup}</td>
+                    </tr>`;
+          });
+
+          html += `
+                        </tbody>
+                    </table>
+                `;
+
+          container.innerHTML = html;
+          detailedStats.style.display = "block";
+        } catch (error) {
+          console.error("Error loading detailed stats:", error);
+        }
+      }
+
+      function goToDashboard() {
+        window.location.href = "dashboard.html";
+      }
+
+      // Load statistics on page load
+      window.addEventListener("load", loadStatistics);
+    </script>
+  </body>
+</html>

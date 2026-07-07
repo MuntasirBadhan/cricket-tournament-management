@@ -1,5 +1,6 @@
 const tournamentId = localStorage.getItem("tournamentId");
 let globalTournament = null;
+let isTournamentCompleted = false;
 
 if (!tournamentId) {
   window.location.href = "/";
@@ -52,13 +53,19 @@ async function loadTournament() {
       document.getElementById("groupsContainer").style.display = "none";
     }
 
+    // Load matches first to determine if tournament is completed
+    const matches = await loadFixtures();
+    const finalMatch = matches && matches.find(m => m.stage === "FINAL");
+    isTournamentCompleted = !!(finalMatch && finalMatch.match_status === "COMPLETED");
+
     await loadTeams();
     const groups = await loadGroups();
-    const matches = await loadFixtures();
     
     updateTournamentProgression(matches, groups);
     
-    if (matches && matches.length > 0) {
+    const hasGroups = groups && groups.length > 0;
+    const hasMatches = matches && matches.length > 0;
+    if (hasGroups || hasMatches) {
       await loadLeaderboards();
     }
   } catch (err) {
@@ -94,6 +101,13 @@ async function loadTeams() {
         const squadRes = await fetch(`/api/players/team/${team.id}`);
         const squad = await squadRes.json();
         
+        const teamActions = isTournamentCompleted
+          ? `<button class="btn-icon" onclick="triggerManagePlayers(${team.id}, '${team.team_name.replace(/'/g, "\\'")}')">View Squad</button>`
+          : `
+              <button class="btn-icon" onclick="triggerAddPlayer(${team.id}, '${team.team_name.replace(/'/g, "\\'")}')">Add Player</button>
+              <button class="btn-icon" onclick="triggerManagePlayers(${team.id}, '${team.team_name.replace(/'/g, "\\'")}')">Squad</button>
+            `;
+
         html += `
           <div class="registered-team-item">
             <div>
@@ -101,8 +115,7 @@ async function loadTeams() {
               <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">Squad: ${squad.length} players</div>
             </div>
             <div class="team-meta-actions">
-              <button class="btn-icon" onclick="triggerAddPlayer(${team.id}, '${team.team_name}')">Add Player</button>
-              <button class="btn-icon" onclick="triggerManagePlayers(${team.id}, '${team.team_name}')">Squad</button>
+              ${teamActions}
             </div>
           </div>
         `;
@@ -160,6 +173,12 @@ function triggerAddPlayer(teamId, teamName) {
 // Trigger player edit modal
 async function triggerManagePlayers(teamId, teamName) {
   document.getElementById("editPlayersTeamName").innerText = `${teamName} squad`;
+  const modalSubtitle = document.querySelector("#editPlayersModal p");
+  if (modalSubtitle) {
+    modalSubtitle.innerText = isTournamentCompleted 
+      ? "View the registered players in the squad." 
+      : "Add, edit, or remove players from the squad.";
+  }
   openModal("editPlayersModal");
   await loadPlayersInModal(teamId);
 }
@@ -179,6 +198,14 @@ async function loadPlayersInModal(teamId) {
 
     let html = "";
     players.forEach(p => {
+      const actionsHtml = isTournamentCompleted ? '' : `
+          <div class="item-list-actions">
+            <button class="btn-icon" id="btn-edit-${p.id}" onclick="toggleEditPlayer(${p.id})">Edit</button>
+            <button class="btn-icon" id="btn-save-${p.id}" onclick="savePlayer(${teamId}, ${p.id})" style="display:none; color: var(--accent-success);">Save</button>
+            <button class="btn-icon" onclick="deletePlayer(${teamId}, ${p.id})" style="color: var(--accent-danger);">Delete</button>
+          </div>
+      `;
+
       html += `
         <div class="item-list-row" id="player-row-${p.id}">
           <div id="player-view-${p.id}">
@@ -194,11 +221,7 @@ async function loadPlayersInModal(teamId) {
               <option value="Wicketkeeper" ${p.player_role === 'Wicketkeeper' ? 'selected' : ''}>Wicketkeeper</option>
             </select>
           </div>
-          <div class="item-list-actions">
-            <button class="btn-icon" id="btn-edit-${p.id}" onclick="toggleEditPlayer(${p.id})">Edit</button>
-            <button class="btn-icon" id="btn-save-${p.id}" onclick="savePlayer(${teamId}, ${p.id})" style="display:none; color: var(--accent-success);">Save</button>
-            <button class="btn-icon" onclick="deletePlayer(${teamId}, ${p.id})" style="color: var(--accent-danger);">Delete</button>
-          </div>
+          ${actionsHtml}
         </div>
       `;
     });
@@ -231,7 +254,8 @@ async function submitAddPlayer(e) {
     });
 
     if (response.ok) {
-      closeModal("addPlayerModal");
+      document.getElementById("playerName").value = "";
+      document.getElementById("playerName").focus();
       await loadTeams();
       await loadGroups();
     } else {
@@ -350,17 +374,26 @@ async function loadGroups() {
                   <th>L</th>
                   <th>NRR</th>
                   <th>Pts</th>
-                  <th style="width: 150px; text-align: center;">Manage</th>
+                  ${isTournamentCompleted ? '' : '<th style="width: 150px; text-align: center;">Manage</th>'}
                 </tr>
               </thead>
               <tbody>
       `;
 
       if (group.teams.length === 0) {
-        html += `<tr><td colspan="8" style="text-align: center; color: var(--text-secondary); padding: 15px;">No teams assigned yet.</td></tr>`;
+        html += `<tr><td colspan="${isTournamentCompleted ? 7 : 8}" style="text-align: center; color: var(--text-secondary); padding: 15px;">No teams assigned yet.</td></tr>`;
       } else {
         let pos = 1;
         for (const team of group.teams) {
+          const manageCell = isTournamentCompleted ? '' : `
+              <td>
+                <div class="team-meta-actions" style="justify-content: center;">
+                  <button class="btn-icon" onclick="triggerAddPlayer(${team.team_id}, '${team.team_name.replace(/'/g, "\\'")}')">Add</button>
+                  <button class="btn-icon" onclick="triggerManagePlayers(${team.team_id}, '${team.team_name.replace(/'/g, "\\'")}')">Squad</button>
+                </div>
+              </td>
+          `;
+
           html += `
             <tr>
               <td style="text-align: center; font-weight: 700; color: ${pos <= 2 ? 'var(--accent-success)' : 'var(--text-secondary)'};">${pos}</td>
@@ -372,12 +405,7 @@ async function loadGroups() {
                 ${team.net_run_rate > 0 ? '+' : ''}${team.net_run_rate.toFixed(3)}
               </td>
               <td style="font-weight: 700; color: var(--accent-info);">${team.points}</td>
-              <td>
-                <div class="team-meta-actions" style="justify-content: center;">
-                  <button class="btn-icon" onclick="triggerAddPlayer(${team.team_id}, '${team.team_name.replace(/'/g, "\\'")}')">Add</button>
-                  <button class="btn-icon" onclick="triggerManagePlayers(${team.team_id}, '${team.team_name.replace(/'/g, "\\'")}')">Squad</button>
-                </div>
-              </td>
+              ${manageCell}
             </tr>
           `;
           pos++;

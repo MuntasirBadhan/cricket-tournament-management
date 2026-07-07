@@ -3,41 +3,380 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cricket Tournament Manager</title>
+    <title>Cricket Tournament Manager | Home</title>
     <link rel="stylesheet" href="/css/style.css">
     <style>
-        .glowing-logo {
-            font-size: 5rem;
+        .hero-section {
+            text-align: center;
+            padding: 40px 20px;
             margin-bottom: 20px;
-            filter: drop-shadow(0 0 20px rgba(99, 102, 241, 0.4));
         }
-        .hero-card {
+        .glowing-logo {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 20px rgba(99, 102, 241, 0.4));
+            animation: bounce 2s infinite ease-in-out;
+            display: inline-block;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .hero-title {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #ffffff 40%, var(--accent-color) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            font-family: var(--font-title);
+            font-weight: 800;
+        }
+        .hero-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .section-header {
+            margin-top: 40px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+        .section-header h2 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #ffffff 60%, var(--accent-info) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-family: var(--font-title);
+            font-weight: 700;
+        }
+        .tournaments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        .tournament-card {
             background: var(--card-bg);
             backdrop-filter: blur(12px);
             border: 1px solid var(--border-color);
-            padding: 50px;
             border-radius: var(--radius-lg);
+            padding: 25px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+        .tournament-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-color), var(--accent-info));
+            opacity: 0.8;
+        }
+        .tournament-card.finished::before {
+            background: linear-gradient(90deg, var(--accent-success), #059669);
+        }
+        .tournament-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(99, 102, 241, 0.25);
             box-shadow: var(--shadow-lg);
+        }
+        .tournament-card.finished:hover {
+            border-color: rgba(16, 185, 129, 0.25);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        .card-title {
+            font-size: 1.35rem;
+            color: #ffffff;
+            font-weight: 700;
+            font-family: var(--font-title);
+        }
+        .badge-status {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .badge-status.live {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent-color);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.1);
+        }
+        .badge-status.finished {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .card-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .detail-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: rgba(148, 163, 184, 0.6);
+            margin-bottom: 2px;
+        }
+        .detail-value {
+            font-weight: 600;
+            color: #ffffff;
+        }
+        .card-action {
+            width: 100%;
+        }
+        .card-action button {
+            width: 100%;
+            margin-top: 0;
+        }
+        .card-action button.view-btn {
+            background: linear-gradient(135deg, var(--accent-success) 0%, #059669 100%);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+        }
+        .card-action button.view-btn:hover {
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+        .create-placeholder-card {
+            background: rgba(22, 30, 49, 0.4);
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-lg);
+            padding: 35px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 220px;
+            transition: all 0.25s ease;
+            width: 100%;
+        }
+        .create-placeholder-card:hover {
+            border-color: var(--accent-color);
+            background: rgba(99, 102, 241, 0.02);
+            box-shadow: var(--shadow-md);
+        }
+        .create-placeholder-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: rgba(255,255,255,0.2);
+            transition: color 0.25s ease;
+        }
+        .create-placeholder-card:hover .create-placeholder-icon {
+            color: var(--accent-color);
+        }
+        .no-data-msg {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 40px;
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            grid-column: 1 / -1;
             width: 100%;
         }
     </style>
 </head>
 <body>
 
-    <div class="container" style="max-width: 700px; padding-top: 10vh;">
-        <div class="home-container hero-card">
+    <div class="container">
+        
+        <div class="hero-section">
             <div class="glowing-logo">🏏</div>
-            <h1>Cricket Tournament Manager</h1>
-            <p>
+            <h1 class="hero-title">Cricket Tournament Manager</h1>
+            <p class="hero-subtitle">
                 Create, organize, and score short-pitch cricket tournaments with ease. Manage teams, track squads, and play with rules-based live scorekeeping.
             </p>
-            <a href="/pages/createTournament.html" style="text-decoration: none; width: 100%; max-width: 300px;">
-                <button style="width: 100%; font-size: 1.1rem; padding: 16px 30px;">
-                    Create Tournament
-                </button>
-            </a>
         </div>
+
+        <!-- Live Tournaments Section -->
+        <div class="section-header">
+            <h2>Live Tournaments</h2>
+            <div>
+                <a href="/pages/createTournament.html" style="text-decoration: none;">
+                    <button class="secondary" style="margin-top: 0; padding: 10px 20px; font-size: 0.9rem;">
+                        + Create Tournament
+                    </button>
+                </a>
+            </div>
+        </div>
+        <div class="tournaments-grid" id="liveTournaments">
+            <div class="no-data-msg">
+                <p>Loading active tournaments...</p>
+            </div>
+        </div>
+
+        <!-- Finished Tournaments Section -->
+        <div class="section-header">
+            <h2>Finished Tournaments</h2>
+        </div>
+        <div class="tournaments-grid" id="finishedTournaments">
+            <div class="no-data-msg">
+                <p>Loading finished tournaments...</p>
+            </div>
+        </div>
+
     </div>
 
+    <script>
+        async function loadTournaments() {
+            try {
+                const response = await fetch('/api/tournaments');
+                const tournaments = await response.json();
+                
+                const liveSection = document.getElementById('liveTournaments');
+                const finishedSection = document.getElementById('finishedTournaments');
+                
+                liveSection.innerHTML = '';
+                finishedSection.innerHTML = '';
+                
+                const liveTours = tournaments.filter(t => !t.is_completed);
+                const finishedTours = tournaments.filter(t => t.is_completed);
+                
+                if (liveTours.length === 0) {
+                    // Render placeholder card in live section to guide user
+                    liveSection.innerHTML = `
+                        <div class="create-placeholder-card" style="grid-column: 1/-1;">
+                            <div class="create-placeholder-icon">🏆</div>
+                            <h3 style="margin-bottom: 5px;">No Active Tournament</h3>
+                            <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 0.95rem;">
+                                There is no tournament live at the moment. Create a new one to start playing!
+                            </p>
+                            <a href="/pages/createTournament.html" style="text-decoration: none;">
+                                <button style="margin-top: 0; font-size: 0.95rem; padding: 10px 24px;">Create Tournament</button>
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    
+                    liveTours.forEach(tour => {
+                        const card = document.createElement('div');
+                        card.className = 'tournament-card';
+                        card.innerHTML = `
+                            <div class="card-header">
+                                <div class="card-title">${escapeHtml(tour.name)}</div>
+                                <span class="badge-status live">Live</span>
+                            </div>
+                            <div class="card-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Type</span>
+                                    <span class="detail-value">${tour.tournament_type === 'KNOCK_OUT' ? 'Knock-out' : 'Group Stage'}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Teams</span>
+                                    <span class="detail-value">${tour.total_teams}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Overs</span>
+                                    <span class="detail-value">${tour.overs_per_match}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Created At</span>
+                                    <span class="detail-value">${new Date(tour.created_at).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                            <div class="card-action">
+                                <button onclick="enterTournament(${tour.id})">Enter Dashboard</button>
+                            </div>
+                        `;
+                        liveSection.appendChild(card);
+                    });
+                }
+                
+                if (finishedTours.length === 0) {
+                    finishedSection.innerHTML = `
+                        <div class="no-data-msg">
+                            <p>No completed tournaments yet.</p>
+                        </div>
+                    `;
+                } else {
+                    finishedTours.forEach(tour => {
+                        const card = document.createElement('div');
+                        card.className = 'tournament-card finished';
+                        card.innerHTML = `
+                            <div class="card-header">
+                                <div class="card-title">${escapeHtml(tour.name)}</div>
+                                <span class="badge-status finished">Finished</span>
+                            </div>
+                            <div class="card-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Type</span>
+                                    <span class="detail-value">${tour.tournament_type === 'KNOCK_OUT' ? 'Knock-out' : 'Group Stage'}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Teams</span>
+                                    <span class="detail-value">${tour.total_teams}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Overs</span>
+                                    <span class="detail-value">${tour.overs_per_match}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Created At</span>
+                                    <span class="detail-value">${new Date(tour.created_at).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                            <div class="card-action">
+                                <button class="view-btn" onclick="enterTournament(${tour.id})">View Details</button>
+                            </div>
+                        `;
+                        finishedSection.appendChild(card);
+                    });
+                }
+                
+            } catch (error) {
+                console.error(error);
+                document.getElementById('liveTournaments').innerHTML = `
+                    <div class="no-data-msg" style="color: var(--accent-danger);">
+                        <p>Failed to load tournaments. Is the backend server running?</p>
+                    </div>
+                `;
+            }
+        }
+
+        function enterTournament(id) {
+            localStorage.setItem("tournamentId", id);
+            window.location.href = "/pages/dashboard.html";
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        window.addEventListener('DOMContentLoaded', loadTournaments);
+    </script>
 </body>
 </html>

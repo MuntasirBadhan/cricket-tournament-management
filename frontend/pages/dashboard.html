@@ -194,7 +194,10 @@
                     <option value="All_Rounder">All Rounder</option>
                     <option value="Wicketkeeper">Wicketkeeper</option>
                 </select>
-                <button type="submit" style="width: 100%; margin-top: 25px;">Add Player</button>
+                <div style="display: flex; gap: 15px; margin-top: 25px;">
+                    <button type="submit" style="flex: 1; margin-top: 0;">Add Player</button>
+                    <button type="button" onclick="closeModal('addPlayerModal')" class="secondary" style="flex: 1; margin-top: 0;">Done</button>
+                </div>
             </form>
         </div>
     </div>
