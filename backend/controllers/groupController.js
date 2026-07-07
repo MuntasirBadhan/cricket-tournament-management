@@ -68,6 +68,16 @@ exports.generateGroups = async (req, res) => {
         `,
         [groupId, shuffledTeams[i].id],
       );
+
+      // Initialize points table entry right after assigning the group
+      await db.query(
+        `
+        INSERT INTO points_table (tournament_id, group_id, team_id)
+        VALUES (?, ?, ?)
+        ON DUPLICATE KEY UPDATE group_id = VALUES(group_id)
+        `,
+        [tournamentId, groupId, shuffledTeams[i].id]
+      );
     }
 
     res.json({

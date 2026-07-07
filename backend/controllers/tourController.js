@@ -67,3 +67,23 @@ exports.getTournamentById = async (req, res) => {
     res.status(500).json(error);
   }
 };
+
+exports.getAllTournaments = async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      `
+      SELECT t.*,
+        (SELECT COUNT(*) 
+         FROM matches m 
+         WHERE m.tournament_id = t.id 
+           AND m.stage = 'FINAL' 
+           AND m.match_status = 'COMPLETED') > 0 AS is_completed
+      FROM tournaments t
+      ORDER BY t.created_at DESC
+      `
+    );
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json(error);
+  }
+};
