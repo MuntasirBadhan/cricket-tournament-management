@@ -8,8 +8,15 @@ exports.createTournament = async (req, res) => {
       overs_per_match,
       group_count,
       qualification_type,
-      tournament_type,
     } = req.body;
+
+    const actual_tournament_type = "GROUP_STAGE";
+
+    if (group_count > Math.floor(total_teams / 2)) {
+      return res.status(400).json({
+        message: `Each group must consist of at least 2 teams. For ${total_teams} teams, you can have at most ${Math.floor(total_teams / 2)} groups.`
+      });
+    }
 
     const [result] = await db.query(
       `
@@ -28,9 +35,9 @@ exports.createTournament = async (req, res) => {
         name,
         total_teams,
         overs_per_match,
-        tournament_type === "KNOCK_OUT" ? 0 : group_count,
+        group_count,
         qualification_type,
-        tournament_type || "GROUP_STAGE"
+        actual_tournament_type
       ],
     );
 

@@ -21,11 +21,13 @@
                     required
                 >
 
-                <label style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 15px; display: block;">Tournament Type</label>
-                <select id="tournamentType" onchange="toggleGroupCount()">
-                    <option value="GROUP_STAGE">Group Stage</option>
-                    <option value="KNOCK_OUT">Knock-out</option>
-                </select>
+                <div style="display: none;">
+                    <label style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 15px; display: block;">Tournament Type</label>
+                    <select id="tournamentType" onchange="toggleGroupCount()">
+                        <option value="GROUP_STAGE" selected>Group Stage</option>
+                        <option value="KNOCK_OUT">Knock-out</option>
+                    </select>
+                </div>
 
                 <label style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 15px; display: block;">Total Teams</label>
                 <input
@@ -71,6 +73,68 @@
     </div>
 
     <script>
+        const teamsInput = document.getElementById("teams");
+        const qualificationSelect = document.getElementById("qualification");
+        const groupsInput = document.getElementById("groups");
+
+        function updateQualificationAndGroups() {
+            const teamsVal = teamsInput.value;
+            // Default to 8 (so all options show initially when empty)
+            const teams = teamsVal === "" ? 8 : (parseInt(teamsVal, 10) || 0);
+            
+            const currentValue = qualificationSelect.value;
+            
+            // Define all qualification options
+            const options = [
+                { value: "QUARTER_FINAL", text: "Quarter Final (Top 8 teams)", minTeams: 8 },
+                { value: "SEMI_FINAL", text: "Semi Final (Top 4 teams)", minTeams: 4 },
+                { value: "DIRECT_FINAL", text: "Direct Final (Top 2 teams)", minTeams: 2 }
+            ];
+            
+            qualificationSelect.innerHTML = "";
+            let selectedSet = false;
+            
+            options.forEach(opt => {
+                if (teams >= opt.minTeams) {
+                    const op = document.createElement("option");
+                    op.value = opt.value;
+                    op.textContent = opt.text;
+                    if (opt.value === currentValue) {
+                        op.selected = true;
+                        selectedSet = true;
+                    }
+                    qualificationSelect.appendChild(op);
+                }
+            });
+            
+            // Default to first available option if current selected was removed
+            if (!selectedSet && qualificationSelect.options.length > 0) {
+                qualificationSelect.selectedIndex = 0;
+            }
+            
+            // Update group count max attribute
+            const actualTeams = parseInt(teamsVal, 10) || 0;
+            const maxGroups = Math.floor(actualTeams / 2);
+            if (maxGroups >= 1) {
+                groupsInput.max = maxGroups;
+            } else {
+                groupsInput.removeAttribute("max");
+            }
+        }
+
+        teamsInput.addEventListener("input", updateQualificationAndGroups);
+        
+        // Run once on load to ensure initial state is correct
+        window.addEventListener("DOMContentLoaded", () => {
+            updateQualificationAndGroups();
+            // Force tournamentType to Group Stage
+            const typeSelect = document.getElementById("tournamentType");
+            if (typeSelect) {
+                typeSelect.value = "GROUP_STAGE";
+                toggleGroupCount();
+            }
+        });
+
         function toggleGroupCount() {
             const type = document.getElementById("tournamentType").value;
             const groupSection = document.getElementById("groupCountSection");
@@ -83,7 +147,9 @@
             } else {
                 groupSection.style.display = "block";
                 groupInput.setAttribute("required", "");
-                groupInput.value = "2";
+                if (groupInput.value === "0" || !groupInput.value) {
+                    groupInput.value = "2";
+                }
             }
         }
     </script>
