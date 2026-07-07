@@ -56,8 +56,8 @@ short-tournament/
 │   │   ├── fixtureController.js           # Fixture + Semifinal + Final
 │   │   ├── matchController.js             # Match details
 │   │   ├── scoreController.js             # Live scoring
-│   │   ├── pointsTableController.js       # Points table (NEW)
-│   │   └── statisticsController.js        # Statistics (NEW)
+│   │   ├── pointsTableController.js       # Points table 
+│   │   └── statisticsController.js        # Statistics 
 │   ├── routes/
 │   │   ├── tourRoutes.js
 │   │   ├── teamRoutes.js
@@ -66,8 +66,8 @@ short-tournament/
 │   │   ├── fixtureRoutes.js
 │   │   ├── matchRoutes.js
 │   │   ├── scoreRoutes.js
-│   │   ├── pointsTableRoutes.js           # Points table routes (NEW)
-│   │   └── statisticsRoutes.js            # Statistics routes (NEW)
+│   │   ├── pointsTableRoutes.js           # Points table routes
+│   │   └── statisticsRoutes.js            # Statistics routes 
 │   ├── server.js
 │   ├── schema.sql
 │   ├── package.json
@@ -116,8 +116,8 @@ npm install
 ```bash
 # Create a MySQL database
 mysql -u root -p
-CREATE DATABASE cricket_tournament;
-USE cricket_tournament;
+CREATE DATABASE cricket_db;
+USE cricket_db;
 source schema.sql;
 ```
 
@@ -130,7 +130,7 @@ DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your_password
-DB_NAME=cricket_tournament
+DB_NAME=cricket_db
 PORT=5000
 NODE_ENV=development
 ```
@@ -181,10 +181,10 @@ GET    /api/points-table/completion-status/:tournamentId
 
 ```
 POST   /api/fixtures/generate/:tournamentId
-POST   /api/fixtures/generate-semifinals/:tournamentId (NEW)
-POST   /api/fixtures/generate-finals/:tournamentId (NEW)
-GET    /api/fixtures/winner/:tournamentId (NEW)
-GET    /api/fixtures/status/:tournamentId (NEW)
+POST   /api/fixtures/generate-semifinals/:tournamentId 
+POST   /api/fixtures/generate-finals/:tournamentId 
+GET    /api/fixtures/winner/:tournamentId 
+GET    /api/fixtures/status/:tournamentId 
 ```
 
 ### Statistics API
@@ -196,8 +196,6 @@ GET    /api/statistics/best-strike-rates/:tournamentId/:limit/:minBalls
 GET    /api/statistics/tournament/:tournamentId
 GET    /api/statistics/player/:playerId/:tournamentId
 ```
-
-See [API_REFERENCE.md](API_REFERENCE.md) for complete documentation.
 
 ## Usage Guide
 
@@ -406,15 +404,6 @@ To contribute to this project:
 
 This project is open source and available under the MIT License.
 
-## Support
-
-For issues or questions:
-
-1. Check [TOURNAMENT_GUIDE.md](TOURNAMENT_GUIDE.md) for usage help
-2. Check [API_REFERENCE.md](API_REFERENCE.md) for API details
-3. Check browser console for errors
-4. Check server logs for backend issues
-
 ## Version History
 
 ### v1.0 (June 24, 2026)
@@ -438,10 +427,10 @@ For issues or questions:
 
 ```bash
 # Backup database
-mysqldump -u root -p cricket_tournament > backup.sql
+mysqldump -u root -p cricket_db > backup.sql
 
 # Restore database
-mysql -u root -p cricket_tournament < backup.sql
+mysql -u root -p cricket_db < backup.sql
 ```
 
 ## Performance Tips
