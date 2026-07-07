@@ -850,6 +850,21 @@ button.danger:hover, .btn-danger:hover {
   border-color: #000000 !important;
 }
 
+/* Fixture card text - team names visible on white background */
+.fixture-teams {
+  color: #000000 !important;
+}
+.fixture-teams span {
+  color: #000000 !important;
+}
+.fixture-stage {
+  color: #0000ff !important;
+}
+.fixture-vs {
+  color: #555555 !important;
+  background: #f0f0f0 !important;
+}
+
 /* Score display details */
 .score-runs-wickets, .score-runs-wickets span, .score-meta, .score-meta strong {
   color: #000000 !important;
